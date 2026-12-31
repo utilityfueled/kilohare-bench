@@ -25,6 +25,7 @@ on:
         options:
           - cold
           - warm
+          - warm-seed
       nonce:
         description: Single-use registered launch nonce
         required: true

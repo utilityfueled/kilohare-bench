@@ -25,6 +25,7 @@ on:
         options:
           - cold
           - warm
+          - warm-seed
       nonce:
         description: Single-use registered launch nonce
         required: true
@@ -59,13 +60,20 @@ jobs:
         uses: dtolnay/rust-toolchain@2f23094580934550665656a20a304b836fc9c39b
         with:
           toolchain: 1.85.0
+      - name: Seed Cargo target (warm-seed)
+        if: inputs.cache_mode == 'warm-seed'
+        id: cargo_cache_seed
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: workloads/rust-workspace/target
+          key: kilohare-bench-rust-1.85.0-${{ inputs.provider }}-${{ hashFiles('workloads/rust-workspace/**/Cargo.toml', 'workloads/rust-workspace/**/src/*.rs') }}
       - name: Restore Cargo target (warm cohort)
         if: inputs.cache_mode == 'warm'
         id: cargo_cache
         uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
         with:
           path: workloads/rust-workspace/target
-          key: kilohare-bench-rust-1.85.0-${{ hashFiles('workloads/rust-workspace/**/Cargo.toml', 'workloads/rust-workspace/**/src/*.rs') }}
+          key: kilohare-bench-rust-1.85.0-${{ inputs.provider }}-${{ hashFiles('workloads/rust-workspace/**/Cargo.toml', 'workloads/rust-workspace/**/src/*.rs') }}
       - name: Build workspace
         shell: bash
         run: |-
@@ -94,7 +102,7 @@ jobs:
           GITHUB_SHA_VAL: ${{ github.sha }}
           JOB_KEY: rust_ci
           JOB_STATUS: ${{ job.status }}
-          CACHE_HIT: ${{ steps.cargo_cache.outputs.cache-hit || 'false' }}
+          CACHE_HIT: ${{ steps.cargo_cache.outputs.cache-hit || steps.cargo_cache_seed.outputs.cache-hit || 'false' }}
         run: |-
           set -euo pipefail
           node scripts/probe.mjs mark .kilohare-telemetry/rust_ci/phases.jsonl job end
