@@ -17,6 +17,7 @@ on:
           - github-hosted
           - blacksmith
           - coreload
+          - kilohare-16
       cache_mode:
         description: Cache regime for this cohort
         required: true
@@ -38,7 +39,7 @@ jobs:
   docker_ci:
     name: Docker build and integration
     if: github.repository == 'utilityfueled/kilohare-bench' && toJSON(github.event.repository.fork) == 'false' && github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch && github.ref_protected == true && fromJSON(github.run_attempt) == 1
-    runs-on: ${{ inputs.provider == 'blacksmith' && 'blacksmith-4vcpu-ubuntu-2404' || inputs.provider == 'coreload' && 'coreload-fast-2core-4thread-8gb' || 'ubuntu-24.04' }}
+    runs-on: ${{ inputs.provider == 'kilohare-16' && 'kilohare-4core-ubuntu-2404' || inputs.provider == 'blacksmith' && 'blacksmith-4vcpu-ubuntu-2404' || inputs.provider == 'coreload' && 'coreload-fast-2core-4thread-8gb' || 'ubuntu-24.04' }}
     timeout-minutes: 8
     steps:
       - name: Checkout
