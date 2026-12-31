@@ -25,6 +25,7 @@ on:
         options:
           - cold
           - warm
+          - warm-seed
       nonce:
         description: Single-use registered launch nonce
         required: true
@@ -65,13 +66,27 @@ jobs:
         with:
           version: 10.33.2
           run_install: false
+      - name: Locate pnpm store
+        if: inputs.cache_mode != 'cold'
+        id: pnpm_store
+        shell: bash
+        run: |-
+          set -euo pipefail
+          echo "path=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+      - name: Seed pnpm store (warm-seed)
+        if: inputs.cache_mode == 'warm-seed'
+        id: pnpm_cache_seed
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ${{ steps.pnpm_store.outputs.path }}
+          key: kilohare-bench-js-pnpm-${{ inputs.provider }}-${{ hashFiles('workloads/js-monorepo/pnpm-lock.yaml') }}
       - name: Restore pnpm store (warm cohort)
         if: inputs.cache_mode == 'warm'
         id: pnpm_cache
         uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
         with:
-          path: ~/.local/share/pnpm/store
-          key: kilohare-bench-js-pnpm-${{ hashFiles('workloads/js-monorepo/pnpm-lock.yaml') }}
+          path: ${{ steps.pnpm_store.outputs.path }}
+          key: kilohare-bench-js-pnpm-${{ inputs.provider }}-${{ hashFiles('workloads/js-monorepo/pnpm-lock.yaml') }}
       - name: Install
         shell: bash
         env:
@@ -108,7 +123,7 @@ jobs:
           GITHUB_SHA_VAL: ${{ github.sha }}
           JOB_KEY: tests
           JOB_STATUS: ${{ job.status }}
-          CACHE_HIT: ${{ steps.pnpm_cache.outputs.cache-hit || 'false' }}
+          CACHE_HIT: ${{ steps.pnpm_cache.outputs.cache-hit || steps.pnpm_cache_seed.outputs.cache-hit || 'false' }}
         run: |-
           set -euo pipefail
           node scripts/probe.mjs mark .kilohare-telemetry/tests/phases.jsonl job end
@@ -153,13 +168,27 @@ jobs:
         with:
           version: 10.33.2
           run_install: false
+      - name: Locate pnpm store
+        if: inputs.cache_mode != 'cold'
+        id: pnpm_store
+        shell: bash
+        run: |-
+          set -euo pipefail
+          echo "path=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+      - name: Seed pnpm store (warm-seed)
+        if: inputs.cache_mode == 'warm-seed'
+        id: pnpm_cache_seed
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ${{ steps.pnpm_store.outputs.path }}
+          key: kilohare-bench-js-pnpm-${{ inputs.provider }}-${{ hashFiles('workloads/js-monorepo/pnpm-lock.yaml') }}
       - name: Restore pnpm store (warm cohort)
         if: inputs.cache_mode == 'warm'
         id: pnpm_cache
         uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
         with:
-          path: ~/.local/share/pnpm/store
-          key: kilohare-bench-js-pnpm-${{ hashFiles('workloads/js-monorepo/pnpm-lock.yaml') }}
+          path: ${{ steps.pnpm_store.outputs.path }}
+          key: kilohare-bench-js-pnpm-${{ inputs.provider }}-${{ hashFiles('workloads/js-monorepo/pnpm-lock.yaml') }}
       - name: Install
         shell: bash
         env:
@@ -189,7 +218,7 @@ jobs:
           GITHUB_SHA_VAL: ${{ github.sha }}
           JOB_KEY: build
           JOB_STATUS: ${{ job.status }}
-          CACHE_HIT: ${{ steps.pnpm_cache.outputs.cache-hit || 'false' }}
+          CACHE_HIT: ${{ steps.pnpm_cache.outputs.cache-hit || steps.pnpm_cache_seed.outputs.cache-hit || 'false' }}
         run: |-
           set -euo pipefail
           node scripts/probe.mjs mark .kilohare-telemetry/build/phases.jsonl job end

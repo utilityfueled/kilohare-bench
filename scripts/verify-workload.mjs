@@ -32,10 +32,9 @@ function walkFiles(dir, rootDir = dir) {
   return out;
 }
 
-/** Verify all 3 Vitest suites' test multisets, pass statuses, and V8 coverage statement maps. */
-export function verifyJsTests(repoRoot) {
-  const base = join(repoRoot, 'workloads/js-monorepo/packages');
-  const packages = ['core', 'engine', 'validator'];
+/** Generic multi-package Vitest + V8 coverage equivalence verifier. */
+function verifyVitestPackages(repoRoot, workloadName, relPackagesDir, packages) {
+  const base = join(repoRoot, relPackagesDir);
   const summary = [];
   const issues = [];
   let totalAssertions = 0;
@@ -79,7 +78,6 @@ export function verifyJsTests(repoRoot) {
     totalAssertions += assertions.length;
     if (assertions.length === 0) issues.push(`ZERO_ASSERTIONS:${pkg}`);
 
-    // Normalize absolute paths in V8 coverage keys to package-relative paths.
     const normalizedCov = {};
     for (const [absFile, entry] of Object.entries(coverage)) {
       const rel = relative(pkgDir, absFile).replace(/\\/g, '/');
@@ -101,13 +99,34 @@ export function verifyJsTests(repoRoot) {
   const ok = issues.length === 0 && summary.length === packages.length && totalAssertions > 0;
   return {
     schemaVersion: 1,
-    workload: 'js-tests',
+    workload: workloadName,
     ok,
     totalAssertions,
     packages: summary,
     issues,
     digestSha256: ok ? sha256(canonical(summary)) : null,
   };
+}
+
+/** Verify all 3 Vitest suites in js-monorepo. */
+export function verifyJsTests(repoRoot) {
+  return verifyVitestPackages(repoRoot, 'js-tests', 'workloads/js-monorepo/packages', [
+    'core',
+    'engine',
+    'validator',
+  ]);
+}
+
+/** Verify all 6 Vitest suites in heavy-monorepo. */
+export function verifyHeavyTests(repoRoot) {
+  return verifyVitestPackages(repoRoot, 'heavy-tests', 'workloads/heavy-monorepo/packages', [
+    'crypto',
+    'parser',
+    'graph',
+    'matrix',
+    'schema',
+    'compress',
+  ]);
 }
 
 /** Verify compiled TypeScript packages and Next.js static export HTML/assets. */
@@ -252,6 +271,7 @@ function main() {
   const verifiers = {
     'js-tests': verifyJsTests,
     'js-build': verifyJsBuild,
+    'heavy-tests': verifyHeavyTests,
     'rust-ci': verifyRustCi,
     'docker-ci': verifyDockerCi,
   };
@@ -262,6 +282,7 @@ function main() {
     caseId: process.env.CASE_ID ?? null,
     provider: process.env.PROVIDER ?? null,
     cacheMode: process.env.CACHE_MODE ?? null,
+    profile: process.env.PROFILE ?? null,
     nonce: process.env.NONCE ?? null,
     runId: process.env.GITHUB_RUN_ID_VAL ?? null,
     runAttempt: process.env.GITHUB_RUN_ATTEMPT_VAL ?? null,
