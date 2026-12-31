@@ -1,0 +1,9 @@
+node_modules/
+dist/
+out/
+.next/
+.turbo/
+reports/
+target/
+.kilohare-telemetry/
+.DS_Store
