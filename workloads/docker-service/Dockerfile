@@ -4,7 +4,7 @@ WORKDIR /build
 COPY server.mjs ./
 RUN node -e "import('node:crypto').then(c => console.log(c.createHash('sha256').update(process.version).digest('hex')))" > /build/build-stamp.txt \
   && mkdir -p /build/assets \
-  && node -e "import('node:fs').then(fs => { for (let i = 0; i < 64; i++) fs.writeFileSync(`/build/assets/chunk-${i}.bin`, Buffer.alloc(65536, i)); })"
+  && node -e "import('node:fs').then(fs => { for (let i = 0; i < 64; i++) fs.writeFileSync('/build/assets/chunk-' + i + '.bin', Buffer.alloc(65536, i)); })"
 
 FROM node:24-alpine AS runtime
 WORKDIR /app
