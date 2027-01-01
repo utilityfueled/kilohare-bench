@@ -1,3 +1,3 @@
 plan=rb-holdout-2e8d2cba51877f3c707002b0
-case=holdout-docker-service-b176
-ts=2027-01-01T06:01:38.335Z
+case=holdout-docker-service-b177
+ts=2027-01-01T06:03:21.399Z
